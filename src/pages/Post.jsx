@@ -21,37 +21,26 @@ export default function Post() {
   }
 
   const renderContent = (content) => {
-    return content.split(/(```[\s\S]*?```|##[^\n]*)/g).map((part, i) => {
+    return content.split(/(```[\s\S]*?```)/g).map((part, i) => {
       if (part.startsWith("```") && part.endsWith("```")) {
         const code = part.replace(/^```[a-z]*\n?/, "").replace(/```$/, "");
         return (
           <pre
             key={i}
-            className="bg-[#f4f4f4] rounded-md p-4 text-sm font-mono overflow-x-auto my-6 text-[#333]"
+            className="bg-[#f4f4f4] rounded-md p-4 text-sm font-mono overflow-x-auto my-4 text-[#333]"
           >
             {code}
           </pre>
         );
       }
-      if (part.startsWith("##")) {
-        const heading = part.replace(/^##\s*/, "");
-        return (
-          <h2
-            key={i}
-            className="font-normal text-[1.4rem] text-[#1a1a1a] mt-10 mb-3 border-b border-gray-100 pb-2"
-          >
-            {heading}
-          </h2>
-        );
-      }
-      if (part.trim() === "") return null;
       return (
-        <p key={i} className="mb-4 text-gray-600">
-          {part.trim()}
+        <p key={i} className="mb-4">
+          {part}
         </p>
       );
     });
   };
+
   return (
     <div className="font-sans text-[15px] leading-relaxed text-[#1a1a1a] bg-white max-w-[780px] mx-auto px-6 pt-12 pb-20">
 
