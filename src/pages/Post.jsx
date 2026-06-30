@@ -6,7 +6,7 @@ import pluginManager from "../assets/pluginManager.jpeg";
 import windowManager from "../assets/windowManager.jpeg";
 import voice from "../assets/voicePlugin.png";
 import vision from "../assets/visionPlugin.png";
-import contextEngine from "../assets/contextEngine.png";
+import context from "../assets/contextEngine.png";
 
 const imageMap = {
     hervis,
@@ -15,7 +15,7 @@ const imageMap = {
     windowManager,
     voice,
     vision,
-    contextEngine
+    context
 };
 
 

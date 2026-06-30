@@ -6,7 +6,7 @@ import pluginManager from "../assets/pluginManager.jpeg"
 import windowManager from "../assets/windowManager.jpeg"
 import voice from "../assets/voicePlugin.png";
 import vision from "../assets/visionPlugin.png";
-import contextEngine from "../assets/contextEngine.png";
+import context from "../assets/contextEngine.png";
 
 
 const images = [
@@ -16,7 +16,7 @@ const images = [
     windowManager,
     voice,
     vision,
-    contextEngine
+    context
 ];
 
 const components = [
@@ -95,7 +95,7 @@ export default function Home() {
                 onClick={() => navigate(`/post/${post.id}`)}
                 className="w-full text-left text-gray-500 hover:text-black group flex justify-between items-baseline gap-4"
               >
-                <span className="flex-1">
+                <span className="flex-1 cursor-pointer">
                   {post.title}
                 </span>
               </button>
