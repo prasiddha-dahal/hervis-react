@@ -1,17 +1,19 @@
 export const posts = [
-  {
-    id: "arch",
-    title: "Architecture of Hervis — the plugin runtime and event bus",
-    content: `Hervis is built around a Go core that acts as the central nervous system. Each plugin — vision, voice, macro — runs as an independent gRPC server in its own process. The Go core connects to each plugin as a client, streams data to them, and receives processed results back.
+    {
+        id: "arch",
+        title: "Architecture of Hervis — the plugin runtime and event bus",
+        image: "hervis",
+        content: `Hervis is built around a Go core that acts as the central nervous system. Each plugin — vision, voice, macro — runs as an independent gRPC server in its own process. The Go core connects to each plugin as a client, streams data to them, and receives processed results back.
 The plugin manager in the Go core handles discovery, connection, and hot-swapping of plugins. If the vision plugin crashes or is updated, the core reconnects without restarting the entire system. Each plugin implements the same PluginService proto interface — meaning plugins can be written in any language as long as they speak gRPC.
 The event bus sits inside the Go core. When the vision plugin returns a FIST gesture event, the event bus matches it to a registered action handler and dispatches the OS command — in this case moving the active window via hyprctl. The bus is asynchronous — multiple plugins can emit events simultaneously without blocking each other.
 The IPC core uses bidirectional gRPC streaming. The Go core opens a Stream RPC to each plugin, sends input data continuously, and receives processed events back on the same connection.`,
-  },
+    },
 
- {
-    id: "vision",
-    title: "Vision Model Interface — connecting camera input to gesture handlers",
-    content: `The vision plugin is written in Python and runs as a standalone gRPC server on port 50051. The Go core connects to it as a client, streams JPEG frames from the camera, and receives gesture events back in real time.
+    {
+        id: "vision",
+        title: "Vision Model Interface — connecting camera input to gesture handlers",
+        image: "vision",
+        content: `The vision plugin is written in Python and runs as a standalone gRPC server on port 50051. The Go core connects to it as a client, streams JPEG frames from the camera, and receives gesture events back in real time.
 
 ## How it works
 
@@ -86,28 +88,30 @@ prev_palm — previous palm position, used to calculate FIST movement direction 
 prev_gesture — previous gesture string, prevents V_SIGN and OPEN_HAND firing repeatedly while held.
 last_trigger_time — timestamp of last discrete gesture, enforces 1.5s cooldown.
 last_move_time — timestamp of last FIST move update, enforces 0.016s move cooldown.`,
-  }, 
+    },
 
-  {
-    id: "context",
-    title: "Developing the Context System — how Hervis tracks what you're doing",
-    content: `Context awareness in Hervis means the system knows what you are doing without you telling it. It monitors the active window, current workspace, open applications, and time of day — building a lightweight model of your current intent.
+    {
+        id: "context",
+        title: "Developing the Context System — how Hervis tracks what you're doing",
+        image: "context",
+        content: `Context awareness in Hervis means the system knows what you are doing without you telling it. It monitors the active window, current workspace, open applications, and time of day — building a lightweight model of your current intent.
 On Wayland with Hyprland, context is gathered through hyprctl queries. The context engine polls workspace state, active window class, and focus events at regular intervals. This data is stored in the memory store and made available to all plugins via the event bus.
 The overlay UI reads from the context engine to decide what to show. If you have been idle for 30 seconds, it surfaces a prompt. If you switch to a browser, it can suggest relevant actions. The goal is an interface that feels ambient — present when useful, invisible when not.`,
-  },
+    },
 
-  {
-    id: "voice",
-    title: "Voice Model Interface — ambient wake and voice recognition pipeline",
-    content: `The voice layer uses a two-stage model strategy to balance performance and accuracy. A tiny always-on wake word detector runs continuously at near-zero CPU cost. When it detects the wake phrase, it activates a larger local Whisper model for full natural language processing.
+    {
+        id: "voice",
+        title: "Voice Model Interface — ambient wake and voice recognition pipeline",
+        image: "voice",
+        content: `The voice layer uses a two-stage model strategy to balance performance and accuracy. A tiny always-on wake word detector runs continuously at near-zero CPU cost. When it detects the wake phrase, it activates a larger local Whisper model for full natural language processing.
 The voice plugin, like the vision plugin, implements the PluginService gRPC interface and runs as a gRPC server. The Go core connects to it as a client and streams voice chunks as DATA_TYPE_MICROPHONE payloads. The plugin processes them and streams transcribed text or intent events back.
 This design keeps idle CPU usage minimal — critical for a system meant to run continuously in the background on a ThinkPad T14.`,
-  },
+    },
 
-  {
-    id: "structure",
-    title: "File Structure — how the project is organized across Go and Python",
-    content: `Hervis is split into two main parts — the Go core and the plugins directory.
+    {
+        id: "structure",
+        title: "File Structure — how the project is organized across Go and Python",
+        content: `Hervis is split into two main parts — the Go core and the plugins directory.
 The Go core lives in core/ and contains the plugin manager, event bus, IPC core, context engine, and render engine. The proto contract lives in proto/plugin.proto — this is the single source of truth for how the core and plugins communicate. Generated Go stubs live in gen/go/.
 The plugins directory contains one folder per plugin. Each plugin is a self-contained gRPC server with its own dependencies, virtual environment, and generated stubs.
 The vision plugin at plugins/vision/ contains hand_gesture.py — pure detection logic that accepts JPEG bytes and returns gesture dicts — and server.py — the gRPC server that implements PluginService, receives frames from the Go core, and streams gesture events back. Generated Python stubs live in gen/python/ and the MediaPipe model file hand_landmarker.task sits at the root of the plugin folder.
@@ -138,5 +142,78 @@ assistant/
 │               └── plugin_pb2_grpc.py
 └── go.mod
 \`\`\``,
-  },
+    },
+
+    {
+        id: "event-bus",
+        title: "The Event Bus — async signal routing inside the Go core",
+        image: "eventBus",
+        content: `The event bus is the nervous system inside the Go core — every signal that matters passes through it before becoming an action. When the vision plugin detects a FIST gesture, when the voice plugin transcribes a wake phrase, when the context engine notices the active window changed — all of it lands on the same bus.
+
+The bus is asynchronous by design. Plugins emit events without knowing or caring who is listening. A registered handler for FIST might trigger a window drag via hyprctl, while a logging handler simultaneously records the event for debugging — neither blocks the other, and neither blocks the plugin that emitted the event in the first place.
+
+## Why decouple this way
+
+If the plugin manager called action handlers directly, every new plugin would need to know the exact function signatures of every consumer downstream. That breaks the language-agnostic goal — a Java macro controller plugin shouldn't need to understand Go function calls. Instead, plugins only need to speak the shared event schema. The bus matches events to handlers by type, and handlers are registered independently of whichever plugin produced the event.
+
+## What flows through it
+
+Gesture events from the vision plugin, transcribed intents from the voice plugin, workspace and window-focus changes from the context engine, and macro-replay triggers all travel the same path. This uniformity is what lets the render engine, the action runtime, and any future plugin all subscribe to the same stream without the event bus needing to know what any of them actually do with the data.
+
+## Backpressure and ordering
+
+Because multiple plugins can emit concurrently — vision frames arrive at up to 60Hz during a FIST drag, while voice events are comparatively rare — the bus needs to avoid one noisy plugin starving another. High-frequency continuous events (like FIST move deltas) and discrete one-shot events (like POINT_LEFT workspace switches) are treated differently downstream, even though they enter the bus through the same interface.`,
+    },
+    {
+        id: "plugin-manager",
+        title: "Plugin Manager — hot-swapping plugins without restarting the core",
+        image: "pluginManager",
+        content: `The plugin manager owns the lifecycle of every plugin Hervis runs — discovery, connection, health, and replacement. It's what makes the system pluggable in practice rather than just on paper.
+
+## Discovery and connection
+
+Each plugin runs as an independent gRPC server, implementing the same PluginService proto interface regardless of what language it's written in. The plugin manager doesn't launch these processes by guessing — it reads a manifest describing each plugin's address and type, then opens a client connection to it. From the Go core's perspective, a Python vision plugin and a Java macro controller look identical: both are just PluginService clients reachable over gRPC.
+
+## Hot-swapping
+
+If the vision plugin crashes — say, an unhandled OpenCV exception on a malformed frame — the plugin manager detects the broken stream and attempts reconnection without tearing down the rest of the system. The event bus, the render engine, and every other plugin keep running. This matters in practice because gesture detection failures shouldn't take down voice recognition or the overlay UI.
+
+Updating a plugin works the same way: a new version of the plugin process starts, registers itself, and the plugin manager redirects the stream to it, retiring the old connection once the handoff completes.
+
+## Why this shape
+
+A more naive design would compile plugins directly into the Go binary, but that defeats the entire premise — testing a gesture handler in Python or a macro controller in Java wouldn't be possible. By making every plugin a separate process speaking a fixed proto contract, the plugin manager only needs to manage connections and lifecycle, not language runtimes. The proto file at proto/plugin.proto is the single point of agreement between the core and every plugin, in every language.`,
+    },
+    {
+        id: "window-manager",
+        title: "Window & Session Control — the render engine's surface management layer",
+        image: "windowManager",
+        content: `Window management in Hervis sits at the boundary between the render engine and the OS compositor. On Linux with Wayland and Hyprland, this means working through layer-shell surfaces and hyprctl commands rather than direct X11 window manipulation.
+
+## The render backend interface
+
+The core defines a RenderBackend interface — Init, Configure, Render, Present, Clear — so the actual compositor integration is swappable. This is what lets the same Go core target Wayland on Linux while leaving room for a different backend on Windows or Mac later, without rewriting the surface logic above it.
+
+\`\`\`
+type RenderBackend interface {
+	Init(engine *RenderEngine) error
+	Configure(outputs []OutputInfo) error
+	Render(commands []DrawCommand, dirtySurfaces map[SurfaceID]Rect) error
+	Present() error
+	Clear() error
+}
+\`\`\`
+
+## Surface lifecycle
+
+The RenderEngine itself manages surfaces — CreateSurface, DestroySurface, MoveSurface, ResizeSurface — as the primitive operations that gesture events ultimately resolve into. When the vision plugin reports a FIST gesture with a direction in its meta field, that event travels through the bus to a handler that calls MoveSurface with the corresponding delta, which the render backend translates into an actual hyprctl window move.
+
+## Session control vs. rendering
+
+Window control isn't only about drawing — session-level actions like switching workspaces (triggered by POINT_LEFT or POINT_RIGHT gestures) also route through this layer, since workspace state and surface state are both things the compositor owns. The render engine's SetDisplayMode controls whether the overlay shows the full normal UI or the lighter context view, which is a separate concern from window position but lives in the same backend boundary.
+
+## Why not call hyprctl directly from the event bus
+
+Keeping all OS-facing window operations behind the RenderBackend interface means gesture handling logic never needs to know it's running under Hyprland specifically. If Hervis ever needs to support a different compositor or a different OS's window manager entirely, only the backend implementation changes — the surface lifecycle and the event-to-action mapping above it stay the same.`,
+    },
 ];

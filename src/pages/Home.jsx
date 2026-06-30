@@ -1,14 +1,22 @@
 import { useNavigate } from "react-router-dom";
 import { posts } from "../data/posts";
-import hervis from "../assets/hervis.png"
+import hervis from "../assets/hervis.jpeg"
+import eventBus from "../assets/eventBus.jpeg"
+import pluginManager from "../assets/pluginManager.jpeg"
+import windowManager from "../assets/windowManager.jpeg"
+import voice from "../assets/voicePlugin.png";
+import vision from "../assets/visionPlugin.png";
+import contextEngine from "../assets/contextEngine.png";
+
 
 const images = [
-   hervis,
-  "https://upload.wikimedia.org/wikipedia/commons/thumb/7/79/Himalayas.jpg/960px-Himalayas.jpg",
-  "https://upload.wikimedia.org/wikipedia/commons/thumb/f/f3/Rembrandt_Christ_in_the_Storm_on_the_Lake_of_Galilee.jpg/960px-Rembrandt_Christ_in_the_Storm_on_the_Lake_of_Galilee.jpg",
-  "https://upload.wikimedia.org/wikipedia/commons/thumb/8/81/Bee_Collecting_Pollen_2004-08-14.jpg/960px-Bee_Collecting_Pollen_2004-08-14.jpg",
-  "https://upload.wikimedia.org/wikipedia/commons/thumb/6/62/Gumdrop_Meets_Spider_-_GPN-2000-001100.jpg/960px-Gumdrop_Meets_Spider_-_GPN-2000-001100.jpg",
-  "https://upload.wikimedia.org/wikipedia/commons/thumb/d/d6/The_Cloisters_at_Gloucester_Cathedral.jpg/960px-The_Cloisters_at_Gloucester_Cathedral.jpg",
+    hervis,
+    eventBus,
+    pluginManager,
+    windowManager,
+    voice,
+    vision,
+    contextEngine
 ];
 
 const components = [
